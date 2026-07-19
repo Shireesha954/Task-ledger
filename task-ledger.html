@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Task Ledger</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:      #ECE7D8;
+    --paper-line: #D9D2BC;
+    --card:       #F6F2E7;
+    --ink:        #262119;
+    --ink-soft:   #6C6355;
+    --ink-faint:  #A99F8C;
+    --stamp-red:  #A8382C;
+    --stamp-green:#3E6B4F;
+    --mustard:    #C1892E;
+    --rule:       #C9C0A8;
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      repeating-linear-gradient(
+        var(--paper) 0px, var(--paper) 27px,
+        var(--paper-line) 27px, var(--paper-line) 28px
+      );
+    background-color:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    padding:48px 20px 80px;
+    display:flex;
+    justify-content:center;
+  }
+
+  .sheet{
+    width:100%;
+    max-width:640px;
+  }
+
+  /* ---------- Header / Ledger head ---------- */
+  header{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    border-bottom:3px double var(--ink);
+    padding-bottom:14px;
+    margin-bottom:22px;
+  }
+
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:34px;
+    letter-spacing:0.5px;
+    margin:0;
+    line-height:1;
+  }
+
+  h1 span{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    font-weight:500;
+    letter-spacing:2.5px;
+    color:var(--ink-soft);
+    text-transform:uppercase;
+    margin-top:6px;
+  }
+
+  .tally{
+    font-family:'IBM Plex Mono', monospace;
+    text-align:right;
+    font-size:11px;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+  .tally b{
+    display:block;
+    font-size:22px;
+    color:var(--ink);
+    letter-spacing:1px;
+  }
+  .tally .split{ color:var(--ink-faint); }
+
+  /* ---------- Entry row ---------- */
+  .entry{
+    display:flex;
+    gap:10px;
+    margin-bottom:20px;
+  }
+
+  .entry input[type="text"]{
+    flex:1;
+    background:var(--card);
+    border:1.5px solid var(--rule);
+    border-radius:2px;
+    padding:12px 14px;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:15px;
+    color:var(--ink);
+    outline:none;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .entry input[type="text"]::placeholder{ color:var(--ink-faint); }
+  .entry input[type="text"]:focus{
+    border-color:var(--ink);
+    box-shadow:0 0 0 3px rgba(38,33,25,0.06);
+  }
+
+  .entry button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    border-radius:2px;
+    padding:0 22px;
+    cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+  }
+  .entry button:hover{ background:#40382b; }
+  .entry button:active{ transform:translateY(1px); }
+
+  /* ---------- Filter tabs ---------- */
+  .tabs{
+    display:flex;
+    gap:2px;
+    margin-bottom:16px;
+  }
+  .tabs button{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    background:transparent;
+    border:1.5px solid transparent;
+    border-bottom:none;
+    color:var(--ink-soft);
+    padding:8px 16px 9px;
+    cursor:pointer;
+    border-radius:3px 3px 0 0;
+    position:relative;
+    top:1px;
+  }
+  .tabs button.active{
+    background:var(--card);
+    border-color:var(--rule);
+    color:var(--ink);
+  }
+  .tabs button:not(.active):hover{ color:var(--ink); }
+
+  /* ---------- List ---------- */
+  ul#list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    border:1.5px solid var(--rule);
+    border-radius:3px;
+    background:var(--card);
+    min-height:60px;
+  }
+
+  li.task{
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    padding:14px 16px;
+    border-bottom:1px dashed var(--rule);
+    position:relative;
+    animation:settle .18s ease-out;
+  }
+  li.task:last-child{ border-bottom:none; }
+
+  @keyframes settle{
+    from{ opacity:0; transform:translateY(-4px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  .check{
+    flex:none;
+    width:19px;
+    height:19px;
+    margin-top:2px;
+    border:1.5px solid var(--ink-soft);
+    border-radius:50%;
+    background:transparent;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:0;
+    transition:background .12s ease, border-color .12s ease;
+  }
+  .check:hover{ border-color:var(--ink); }
+  li.done .check{
+    background:var(--stamp-green);
+    border-color:var(--stamp-green);
+  }
+  .check svg{ width:11px; height:11px; opacity:0; }
+  li.done .check svg{ opacity:1; }
+
+  .body{
+    flex:1;
+    min-width:0;
+  }
+
+  .text{
+    font-size:15.5px;
+    line-height:1.45;
+    word-break:break-word;
+    cursor:text;
+  }
+  li.done .text{
+    color:var(--ink-faint);
+    text-decoration:line-through;
+    text-decoration-color:var(--stamp-red);
+    text-decoration-thickness:1.5px;
+  }
+
+  .edit-input{
+    width:100%;
+    font-family:'IBM Plex Sans', sans-serif;
+    font-size:15.5px;
+    color:var(--ink);
+    background:#fff;
+    border:1.5px solid var(--mustard);
+    border-radius:2px;
+    padding:5px 8px;
+    outline:none;
+  }
+
+  .meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.5px;
+    color:var(--ink-faint);
+    margin-top:4px;
+    text-transform:uppercase;
+  }
+
+  .del{
+    flex:none;
+    background:transparent;
+    border:none;
+    color:var(--ink-faint);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:18px;
+    line-height:1;
+    cursor:pointer;
+    padding:2px 4px;
+    border-radius:2px;
+    transition:color .12s ease, background .12s ease;
+  }
+  .del:hover{ color:var(--stamp-red); background:rgba(168,56,44,0.08); }
+
+  .empty{
+    padding:38px 16px;
+    text-align:center;
+    color:var(--ink-faint);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+
+  /* ---------- Footer ---------- */
+  .footer{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-top:14px;
+    padding-top:10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--ink-soft);
+  }
+
+  .footer button{
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    cursor:pointer;
+    text-decoration:underline;
+    text-underline-offset:3px;
+    padding:0;
+  }
+  .footer button:hover{ color:var(--stamp-red); }
+  .footer button:disabled{
+    color:var(--ink-faint);
+    text-decoration:none;
+    cursor:default;
+  }
+
+  .note{
+    margin-top:22px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--ink-faint);
+    text-align:center;
+    line-height:1.6;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    li.task{ animation:none; }
+  }
+
+  @media (max-width:480px){
+    h1{ font-size:27px; }
+    .entry{ flex-direction:column; }
+    .entry button{ padding:12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+  <header>
+    <h1>Task Ledger<span>daily working list</span></h1>
+    <div class="tally">
+      <b id="tallyOpen">0</b>
+      open <span class="split">/</span> <span id="tallyDone">0</span> done
+    </div>
+  </header>
+
+  <form class="entry" id="entryForm">
+    <input type="text" id="entryInput" placeholder="Log a new task…" autocomplete="off" maxlength="200">
+    <button type="submit">Add</button>
+  </form>
+
+  <div class="tabs" id="tabs">
+    <button data-filter="all" class="active">All</button>
+    <button data-filter="active">Active</button>
+    <button data-filter="completed">Completed</button>
+  </div>
+
+  <ul id="list"></ul>
+
+  <div class="footer">
+    <span id="itemsLeft">0 items left</span>
+    <button id="clearDone">Clear completed</button>
+  </div>
+
+  <p class="note">Saved automatically to this browser's local storage.</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "task-ledger:tasks";
+  var listEl        = document.getElementById("list");
+  var formEl        = document.getElementById("entryForm");
+  var inputEl       = document.getElementById("entryInput");
+  var tabsEl        = document.getElementById("tabs");
+  var itemsLeftEl   = document.getElementById("itemsLeft");
+  var clearDoneEl   = document.getElementById("clearDone");
+  var tallyOpenEl   = document.getElementById("tallyOpen");
+  var tallyDoneEl   = document.getElementById("tallyDone");
+
+  var state = {
+    tasks: [],
+    filter: "all",
+    editingId: null
+  };
+
+  // ---------- Persistence ----------
+  function load(){
+    try{
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      state.tasks = raw ? JSON.parse(raw) : [];
+    }catch(e){
+      console.warn("Could not read saved tasks:", e);
+      state.tasks = [];
+    }
+  }
+
+  function save(){
+    try{
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
+    }catch(e){
+      console.warn("Could not save tasks:", e);
+    }
+  }
+
+  function uid(){
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function timestamp(){
+    var d = new Date();
+    var opts = { hour: "2-digit", minute: "2-digit" };
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+           " · " + d.toLocaleTimeString(undefined, opts);
+  }
+
+  // ---------- CRUD ----------
+  function addTask(text){
+    text = text.trim();
+    if(!text) return;
+    state.tasks.unshift({
+      id: uid(),
+      text: text,
+      done: false,
+      createdAt: timestamp()
+    });
+    save();
+    render();
+  }
+
+  function toggleTask(id){
+    var t = state.tasks.find(function(t){ return t.id === id; });
+    if(t) t.done = !t.done;
+    save();
+    render();
+  }
+
+  function deleteTask(id){
+    state.tasks = state.tasks.filter(function(t){ return t.id !== id; });
+    save();
+    render();
+  }
+
+  function updateTaskText(id, newText){
+    newText = newText.trim();
+    var t = state.tasks.find(function(t){ return t.id === id; });
+    if(!t) return;
+    if(newText){
+      t.text = newText;
+    } else {
+      // empty edit = delete
+      state.tasks = state.tasks.filter(function(t){ return t.id !== id; });
+    }
+    save();
+  }
+
+  function clearCompleted(){
+    state.tasks = state.tasks.filter(function(t){ return !t.done; });
+    save();
+    render();
+  }
+
+  // ---------- Filtering ----------
+  function visibleTasks(){
+    if(state.filter === "active") return state.tasks.filter(function(t){ return !t.done; });
+    if(state.filter === "completed") return state.tasks.filter(function(t){ return t.done; });
+    return state.tasks;
+  }
+
+  // ---------- Rendering ----------
+  function checkIcon(){
+    return '<svg viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+           '<path d="M2 6.2L4.8 9L10 3" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+           '</svg>';
+  }
+
+  function escapeHtml(str){
+    var div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function render(){
+    var tasks = visibleTasks();
+
+    if(tasks.length === 0){
+      var msg = state.tasks.length === 0
+        ? "the ledger is empty — log your first task above"
+        : (state.filter === "completed" ? "nothing completed yet" : "no active tasks — nice work");
+      listEl.innerHTML = '<li class="empty">' + msg + '</li>';
+    } else {
+      listEl.innerHTML = tasks.map(function(t){
+        var isEditing = state.editingId === t.id;
+        var bodyHtml = isEditing
+          ? '<input class="edit-input" data-id="' + t.id + '" value="' + escapeHtml(t.text) + '">'
+          : '<div class="text" data-id="' + t.id + '">' + escapeHtml(t.text) + '</div>' +
+            '<div class="meta">' + t.createdAt + '</div>';
+
+        return (
+          '<li class="task' + (t.done ? ' done' : '') + '" data-id="' + t.id + '">' +
+            '<button class="check" data-action="toggle" data-id="' + t.id + '" aria-label="Toggle complete">' + checkIcon() + '</button>' +
+            '<div class="body">' + bodyHtml + '</div>' +
+            '<button class="del" data-action="delete" data-id="' + t.id + '" aria-label="Delete task">&times;</button>' +
+          '</li>'
+        );
+      }).join("");
+    }
+
+    // if editing, focus the input
+    if(state.editingId){
+      var editInput = listEl.querySelector('.edit-input[data-id="' + state.editingId + '"]');
+      if(editInput){
+        editInput.focus();
+        editInput.setSelectionRange(editInput.value.length, editInput.value.length);
+      }
+    }
+
+    var openCount = state.tasks.filter(function(t){ return !t.done; }).length;
+    var doneCount = state.tasks.length - openCount;
+    tallyOpenEl.textContent = openCount;
+    tallyDoneEl.textContent = doneCount;
+    itemsLeftEl.textContent = openCount + (openCount === 1 ? " item left" : " items left");
+    clearDoneEl.disabled = doneCount === 0;
+  }
+
+  // ---------- Events ----------
+  formEl.addEventListener("submit", function(e){
+    e.preventDefault();
+    addTask(inputEl.value);
+    inputEl.value = "";
+    inputEl.focus();
+  });
+
+  tabsEl.addEventListener("click", function(e){
+    var btn = e.target.closest("button[data-filter]");
+    if(!btn) return;
+    state.filter = btn.dataset.filter;
+    tabsEl.querySelectorAll("button").forEach(function(b){
+      b.classList.toggle("active", b === btn);
+    });
+    render();
+  });
+
+  clearDoneEl.addEventListener("click", clearCompleted);
+
+  // Delegated events on the list: toggle, delete, enter edit mode
+  listEl.addEventListener("click", function(e){
+    var actionBtn = e.target.closest("button[data-action]");
+    if(actionBtn){
+      var id = actionBtn.dataset.id;
+      if(actionBtn.dataset.action === "toggle") toggleTask(id);
+      if(actionBtn.dataset.action === "delete") deleteTask(id);
+      return;
+    }
+    var textEl = e.target.closest(".text");
+    if(textEl){
+      state.editingId = textEl.dataset.id;
+      render();
+    }
+  });
+
+  // Finish editing on blur / Enter / Escape
+  listEl.addEventListener("keydown", function(e){
+    if(!e.target.classList.contains("edit-input")) return;
+    if(e.key === "Enter"){
+      e.target.blur();
+    } else if(e.key === "Escape"){
+      state.editingId = null;
+      render();
+    }
+  });
+
+  listEl.addEventListener("focusout", function(e){
+    if(!e.target.classList.contains("edit-input")) return;
+    var id = e.target.dataset.id;
+    updateTaskText(id, e.target.value);
+    state.editingId = null;
+    render();
+  });
+
+  // ---------- Init ----------
+  load();
+  render();
+})();
+</script>
+
+</body>
+</html>
